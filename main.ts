@@ -121,7 +121,9 @@ function liquidation(m: MintInfo, tokensM: number, txFee: number): number {
   const s = shifted(m);
   if (tokensM <= 0 || s.vt + tokensM <= 0) return 0;
   const q = (tokensM * s.vq) / (s.vt + tokensM);
-  return q * FEE_KEEP - txFee;
+  // A dust position can owe more in tx fee than it pays out; floor at zero
+  // so value comparisons (stop-loss, trailing peak) never go negative.
+  return Math.max(q * FEE_KEEP - txFee, 0);
 }
 
 function onBatch(state: BotState, batch: Batch): OrderInput[] {
